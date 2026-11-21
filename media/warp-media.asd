@@ -26,13 +26,14 @@ clock, and the current video frame as an opaque node.  No pixels in here."
     :components
     ((:file "package")
      (:file "engine")       ; the player: decode threads, the audio source thunk, the clock, frames
+     (:file "artwork")      ; a track's own cover, read out of the file (ID3v2, MP4, FLAC)
      (:file "model")        ; the domain: folders, tracks, the transport, present, keys, commands
      (:file "layout")))))   ; the consumer with no encoding: what is where in running order
 
 (defsystem "warp-media/glass"
   :description "The framebuffer encoding: the transport and playlist painted, and the video frame
 blitted into its pane — the one place in the system that can see the pixels."
-  :depends-on ("warp-media" "warp-glass" "glass/audio")
+  :depends-on ("warp-media" "warp-glass" "glass/audio" "pigment")
   :serial t
   :components ((:module "." :components ((:file "glass")))))
 

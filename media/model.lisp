@@ -74,6 +74,8 @@ here.")
    (places :initarg :places :initform nil :accessor library-places
            :documentation "Other folders offered at the root, as (label . directory): a person's Music, Movies,
    a folder they chose.  Opening one leaves the root, and from there UP reaches any folder.")
+   (cover-for :initform nil :accessor %cover-for :documentation "The track %COVER was read for.")
+   (cover :initform nil :accessor %cover :documentation "That track's cover, its JPEG or PNG bytes, or NIL.")
    (listing :initform nil :accessor %listing)
    (listing-at :initform 0 :accessor %listing-at)
    (listing-for :initform nil :accessor %listing-for)
@@ -113,6 +115,28 @@ here.")
           (player-index p) (or (and (player-track p) (position (player-track p) (player-queue p) :test #'equal)) -1)))
   (library-folder lib))
 
+(defun %cover-beside (track)
+  "A cover in TRACK's folder (cover, folder or front, .jpg or .png), as its bytes, or NIL."
+  (let ((dir (directory-namestring track)))
+    (dolist (name '("cover.jpg" "folder.jpg" "front.jpg" "cover.png" "folder.png" "front.png"))
+      (let ((f (probe-file (concatenate 'string dir name))))
+        (when f
+          (return (ignore-errors
+                    (with-open-file (in f :element-type '(unsigned-byte 8))
+                      (when (<= (file-length in) +artwork-max+)
+                        (let ((b (make-array (file-length in) :element-type '(unsigned-byte 8))))
+                          (read-sequence b in)
+                          b))))))))))
+
+(defun library-cover (lib)
+  "The playing track's cover, its JPEG or PNG bytes, when it has no picture of its own (a song): its own,
+   read out of the file (TRACK-ARTWORK), else one beside it.  NIL for none.  Read once a track."
+  (let* ((p (library-player lib)) (track (player-track p)))
+    (cond ((or (null track) (player-has-video-p p)) nil)
+          ((equal track (%cover-for lib)) (%cover lib))
+          (t (setf (%cover-for lib) track
+                   (%cover lib) (or (values (track-artwork track)) (%cover-beside track)))))))
+
 (defun library-up (lib)
   (let* ((f (library-folder lib))
          (parent (uiop:pathname-parent-directory-pathname f)))
@@ -150,6 +174,8 @@ ordinary presentation — the protocol carries no coordinates and does not need 
 
 (defclass picture-node ()
   ((frame :initarg :frame :reader node-frame :documentation "A VIDEO-FRAME, or NIL.  Never in the fingerprint.")
+   (cover :initarg :cover :initform nil :reader node-cover
+          :documentation "A song's cover, its JPEG or PNG bytes, shown where a film's picture would be; or NIL.")
    (library :initarg :library :reader node-library))
   (:documentation "Rule 9's hole: the current picture, for whoever can blit it."))
 
@@ -284,7 +310,7 @@ ordinary presentation — the protocol carries no coordinates and does not need 
   "Caption, size, frame number, and the tag that says THIS IS A HOLE.  No pixels."
   (let ((f (node-frame n)))
     (list (node-caption n)
-          (if f (format nil "~d x ~d" (vf-w f) (vf-h f)) "—")
+          (cond (f (format nil "~d x ~d" (vf-w f) (vf-h f))) ((node-cover n) "cover") (t "—"))
           (if f (vf-no f) 0)
           :opaque)))
 
@@ -347,7 +373,7 @@ ordinary presentation — the protocol carries no coordinates and does not need 
          (frame (player-frame-current p)))
     (multiple-value-bind (dirs tracks) (%folder-listing lib)
       (append
-       (list (make-instance 'picture-node :frame frame :library lib)
+       (list (make-instance 'picture-node :frame frame :cover (and (null frame) (library-cover lib)) :library lib)
              (make-instance 'transport :library lib))
        (loop for k in '(:prev :toggle :next :stop)
              collect (make-instance 'media-button :kind k :library lib))

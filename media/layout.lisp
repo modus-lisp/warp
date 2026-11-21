@@ -32,7 +32,14 @@ encoding's consumer class."))
   (:documentation "(values LO HI): the half-open range of list rows this consumer can show."))
 
 (defun has-picture-p (c)
-  (player-has-video-p (library-player (%consumer-library c))))
+  "Is there a picture band: a film, or a song with a cover."
+  (let ((lib (%consumer-library c)))
+    (and lib (or (player-has-video-p (library-player lib)) (library-cover lib) nil))))
+
+(defun has-video-p (c)
+  "Is the picture a film (THEATER is for films, not covers)?"
+  (let ((lib (%consumer-library c)))
+    (and lib (player-has-video-p (library-player lib)))))
 
 (defun %consumer-library (c)
   ;; the library is on every object the query returns; the transport is always there

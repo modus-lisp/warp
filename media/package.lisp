@@ -9,7 +9,7 @@
    #:player-duration #:player-title #:player-frame #:player-frame-no #:player-has-video-p
    #:player-queue #:player-index #:player-mixer #:player-clock-seconds
    #:play-path #:play-index #:play-next #:play-prev #:toggle #:pause #:resume #:stop #:seek #:skip #:seek-fraction
-   #:mp3-index #:mi-duration #:mi-toc #:mi-frames
+   #:mp3-index #:mi-duration #:mi-toc #:mi-frames #:track-artwork
    #:attach-mixer #:detach-mixer #:player-source #:shutdown
    #:video-frame #:video-frame-p #:vf-w #:vf-h #:vf-rgb #:vf-no #:vf-timestamp
    #:*frame-format* #:vf-y #:vf-u #:vf-v
@@ -18,7 +18,7 @@
    ;; the library and the domain objects
    #:*media-root* #:*extensions* #:default-media-root #:playable-p #:folder-tracks #:folder-subdirs
    #:library #:make-library #:library-player #:library-folder #:library-root #:library-rows
-   #:library-projection #:library-open #:library-up #:library-places
+   #:library-projection #:library-open #:library-up #:library-places #:library-cover #:node-cover #:has-video-p
    #:media-row #:row-kind #:row-path #:row-library #:row-index
    #:transport #:transport-library #:media-button #:button-kind #:button-library
    #:seek-cell #:cell-index #:cell-count #:cell-library #:+seek-cells+

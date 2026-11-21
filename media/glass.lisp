@@ -56,7 +56,7 @@
    list do not fit under it (a wide window's 16:9 is taller than the window): it is letterboxed."
   (let ((natural (* 16 (max 1 (round (* (viewport-width c) 9) (* 16 16))))))
     (cond ((not (m:has-picture-p c)) natural)
-          ((and *theater* (> (viewport-width c) (viewport-height c))) (viewport-height c))
+          ((and *theater* (m:has-video-p c) (> (viewport-width c) (viewport-height c))) (viewport-height c))
           (t (let ((room (- (viewport-height c) +row-h+ +seek-h+ (* +rows-kept+ +row-h+))))
                (max (* 16 4) (min natural (* 16 (floor room 16)))))))))
 
@@ -165,10 +165,30 @@
    in the bottom-left because the caption is the part that is true for everyone."
   (let* ((node (p-object p)) (f (m:node-frame node)))
     (cond
+      ((and (null f) (m:node-cover node) (%cover-frame (m:node-cover node)))
+       (%blit-frame-rgb fb (%cover-frame (m:node-cover node)) x y w h))
       ((null f)
        (glass:fb-rect fb x y w h +mat+)
        (g:fb-text-baseline fb (+ x 10) (+ y (floor h 2)) (princ-to-string (%cell p 0)) :size 11 :color g:+dim+))
       (t (%blit-frame fb f x y w h)))))
+
+(defvar *cover* nil "(bytes . frame): the last cover decoded, as an RGB frame, so a repaint does not decode again.")
+
+(defun %cover-frame (bytes)
+  "BYTES (a JPEG or PNG) as an RGB VIDEO-FRAME, decoded once (pigment); NIL if they do not decode."
+  (if (eq bytes (car *cover*))
+      (cdr *cover*)
+      (let* ((img (ignore-errors (pigment:decode-image-bytes bytes)))
+             (frame (when (and img (plusp (pigment:img-w img)) (plusp (pigment:img-h img)))
+                      (let* ((w (pigment:img-w img)) (h (pigment:img-h img)) (rgba (pigment:img-rgba img))
+                             (rgb (make-array (* w h 3) :element-type '(unsigned-byte 8))))
+                        (dotimes (i (* w h))
+                          (setf (aref rgb (* 3 i)) (aref rgba (* 4 i))
+                                (aref rgb (+ (* 3 i) 1)) (aref rgba (+ (* 4 i) 1))
+                                (aref rgb (+ (* 3 i) 2)) (aref rgba (+ (* 4 i) 2))))
+                        (m::make-video-frame :w w :h h :rgb rgb)))))
+        (setf *cover* (cons bytes frame))
+        frame)))
 
 (defun %blit-frame (fb f x y w h)
   (if (m:vf-y f)
