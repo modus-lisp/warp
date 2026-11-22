@@ -261,22 +261,49 @@
 
 (defun make-media-window (fb library &key (budget 3000) (invoker :owner) projection)
   "The WM surface contract: (values on-key on-pointer dirty-p copy-p close-fn consumer)."
-  (let ((c (attach-fb (or projection (m:library-projection library)) :fb fb :budget budget :invoker invoker)))
+  (let ((c (attach-fb (or projection (m:library-projection library)) :fb fb :budget budget :invoker invoker))
+        ;; WHAT WAS SEEN LAST PASS, so an idle window costs nothing (below); and input since, which forces one
+        (seen nil) (poked t) (looked 0))
     (glass:with-fb-locked (fb) (glass:fb-fill fb g:+bg+))
-    (values
-     (lambda (down keysym)
-       (when down
-         (case keysym
-           (#xff1b (when (consumer-menu c) (close-menu c) t))                 ; Escape
-           (#x20 (m:toggle (m:library-player library)) t)                    ; space
-           (#xff51 (m:skip (m:library-player library) -10) t)                ; Left
-           (#xff53 (m:skip (m:library-player library) 10) t)                 ; Right
-           (t nil))))
-     (lambda (mask x y) (g:on-pointer c mask x y))
-     (lambda () (and (tick c) t))
-     nil
-     (lambda () (detach c))
-     c)))
+    (flet ((poke () (setf poked t)))
+      (values
+       (lambda (down keysym)
+         (poke)
+         (when down
+           (case keysym
+             (#xff1b (when (consumer-menu c) (close-menu c) t))                 ; Escape
+             (#x20 (m:toggle (m:library-player library)) t)                    ; space
+             (#xff51 (m:skip (m:library-player library) -10) t)                ; Left
+             (#xff53 (m:skip (m:library-player library) 10) t)                 ; Right
+             (t nil))))
+       (lambda (mask x y) (poke) (g:on-pointer c mask x y))
+       ;; DIRTY-P, ASKED EVERY FRAME.  A warp pass is the whole pipeline -- the query re-run, laid out, diffed --
+       ;; about 3 ms on a Mac, and the desk asks at the display's rate (120 a second): an idle Media was a third
+       ;; of a core.  So a pass runs only when something it shows may have changed: a film playing (every
+       ;; frame), or a machine whose decoder runs in the pass; input; the player's state,
+       ;; track, frame or second; the folder, the scroll, the selection, an open menu, the window's size; work
+       ;; a pass left for the next (its budget); and, twice a second, a look anyway (a file arriving in the
+       ;; folder, which the listing re-reads every two seconds).
+       (lambda ()
+         (let* ((p (m:library-player library))
+                (now (get-internal-real-time))
+                (sig (list (m:player-state p) (m:player-track p) (m:player-frame-no p)
+                           (floor (or (ignore-errors (m:player-position p)) 0))
+                           (m:player-has-video-p p) (m:library-folder library)
+                           (consumer-scroll-y c) (consumer-selected c) (consumer-menu c)
+                           (glass:fb-width fb) (glass:fb-height fb))))
+           (if (or poked (plusp (consumer-deferred c)) (not (equal sig seen))
+                   ;; a film playing: its picture is new every frame, and a pass is what takes the next one off
+                   ;; the queue (PLAYER-FRAME-CURRENT); in cooperative mode the pass is where the decoder runs
+                   (and (eq (m:player-state p) :playing) (m:player-has-video-p p))
+                   m:*cooperative*
+                   (> (- now looked) (floor internal-time-units-per-second 2)))
+               (progn (setf poked nil seen sig looked now)
+                      (and (tick c) t))
+               nil)))
+       nil
+       (lambda () (detach c))
+       c))))
 
 (defun make-media-surface (fb)
   "MAKE-FN for ADD-SURFACE / REGISTER-APP: one shared library on the session mixer."
