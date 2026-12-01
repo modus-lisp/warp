@@ -19,6 +19,26 @@ affordable over cellular.
 
 See [DESIGN.md](DESIGN.md) for the rules and, more importantly, for what is deliberately refused.
 
+## Tests
+
+```sh
+bin/test        # every offline suite, each in a fresh image: about 30 seconds
+```
+
+`bin/test` runs `(asdf:test-system "warp")`, and `t/suite.lisp` runs each suite it lists on
+`$LISP` as its own process, because some of them assert what is *not* loaded (`t/core.lisp`
+proves the protocol loads without glass) and could not share an image with the ones that
+load it.  It is a Lisp file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
+It finds glass, warren, cassette and the rest checked out beside this repo; the media
+suites play cassette's `vectors/`.  Any one suite runs alone the same way:
+`$LISP --non-interactive --load t/core.lisp`.
+
+Run by hand: `t/media.lisp` and `t/media-seek.lisp`, which want audio files that are not in
+cassette's vectors; `t/media-coop.lisp`, which asserts how far one tick decodes and so
+misses now and then on a busy machine; `t/nochange.lisp`, a per-step dump to diff across a
+refactor; and `t/browser.sh`, `t/panel.sh` and `t/two-apps.sh`, which need headless
+Chromium.  warp has no command of its own; `demo/` holds the servers and renderers.
+
 ## Status
 
 The protocol is in `warp` and depends on `bordeaux-threads` and nothing else. **Three encodings:**

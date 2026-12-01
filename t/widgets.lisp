@@ -10,7 +10,7 @@
 ;;;;   2. THE SET IS SMALL AND EARNED.  Every core widget must be in use by a shipping client.
 ;;;;      A base set that grew by anticipation would pass every other check in this file.
 ;;;;
-;;;; Run:  sbcl --non-interactive --load t/widgets.lisp
+;;;; Run:  $LISP --non-interactive --load t/widgets.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

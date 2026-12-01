@@ -1,6 +1,6 @@
 ;;;; demo/serve-catalogue.lisp — the widget catalogue, live, in a browser.
 ;;;;
-;;;;   sbcl --load demo/serve-catalogue.lisp [port]
+;;;;   $LISP --load demo/serve-catalogue.lisp [port]
 ;;;;
 ;;;; Every widget warp has, in every variant, rendered by the same client that paints every
 ;;;; other app -- so this page is evidence rather than illustration.  A widget that renders

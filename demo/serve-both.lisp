@@ -13,7 +13,7 @@
 ;;;; the media player is `media`, and it is the one that makes rule 9 pay — its picture band is an
 ;;;; opaque node, so the caption travels and the pixels do not.
 ;;;;
-;;;;   sbcl --load demo/serve-both.lisp [port] [root]
+;;;;   $LISP --load demo/serve-both.lisp [port] [root]
 ;;;;
 ;;;; ROOT defaults to $WARP_FILES_ROOT and then to HOME, exactly as the gateway's does.  The live
 ;;;; WebRTC gateway is not touched, loaded, started or contacted by any of this.

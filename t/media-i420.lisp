@@ -1,5 +1,5 @@
 ;;;; t/media-i420.lisp — the player into a Y'CbCr framebuffer (glass :I420), never through RGB.
-;;;;   run:  sbcl --dynamic-space-size 2048 --non-interactive --load t/media-i420.lisp
+;;;;   run:  $LISP --dynamic-space-size 2048 --non-interactive --load t/media-i420.lisp
 ;;;; The RGB path is the reference: the same decoded frame blitted both ways must give the
 ;;;; same picture -- luma within a couple of levels on average over the whole band.
 
@@ -12,7 +12,7 @@
 (defvar *fails* 0)
 (defun ok (n p) (format t "~&  ~:[FAIL~;ok  ~] ~a~%" p n) (unless p (incf *fails*)))
 
-(defparameter *clip* (merge-pathnames "cassette/vectors/t5-av.webm" (user-homedir-pathname)))
+(defparameter *clip* (merge-pathnames "vectors/t5-av.webm" (asdf:system-source-directory "cassette")))
 
 (format t "~&== one frame, both ways~%")
 (let* ((wp (cassette:open-media *clip* :audio nil))

@@ -11,10 +11,27 @@ on: [push, pull_request]
 jobs:
   gates:
     runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
     steps:
       - uses: actions/checkout@v4
         with:
+          path: warp
           submodules: recursive
+
+      # The protocol itself (warp) needs nothing but bordeaux-threads; its suites load the
+      # encodings and clients, which need glass, warren, cassette and the rest, found
+      # beside this checkout.  The list is the TRANSITIVE set -- when it goes stale the
+      # failure is "Component X not found", which reads like a broken build rather than a
+      # missing line here.  cassette brings its vectors, which the media suites play.
+      - name: Sibling checkouts
+        run: |
+          for repo in brotli-pure cassette cl-transport cram gesso glass pigment reed reel scribe stencil warren webp-pure; do
+            git clone --depth 1 -q https://github.com/modus-lisp/$repo.git "$repo"
+          done
       - name: Install SBCL
         run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl
 
@@ -31,14 +48,15 @@ jobs:
           for attempt in 1 2 3; do
             rm -rf ~/quicklisp
             curl -sSLo /tmp/quicklisp.lisp https://beta.quicklisp.org/quicklisp.lisp || { sleep 5; continue; }
-            sbcl --non-interactive --load /tmp/quicklisp.lisp \
+            $LISP --non-interactive --load /tmp/quicklisp.lisp \
                  --eval '(quicklisp-quickstart:install :path "~/quicklisp/")' \
                  --eval '(ql-util:without-prompting (ql:add-to-init-file))' && break
             echo "quicklisp install attempt $attempt failed; retrying"
             sleep 10
           done
-          sbcl --non-interactive --eval '(ql:quickload (list :bordeaux-threads))'
-      - name: Gate
-        env:
-          CL_SOURCE_REGISTRY: '(:source-registry (:tree "${{ github.workspace }}/") (:exclude "vendor") (:exclude "deps") :inherit-configuration)'
-        run: sbcl --dynamic-space-size 3072 --non-interactive --eval '(require :asdf)' --load inspect/command-gate.lisp
+          $LISP --non-interactive --eval '(ql:quickload (list :bordeaux-threads))'
+      # Each suite in t/ (and the command gate) in a fresh image of its own; see
+      # t/suite.lisp for which, and for the ones run by hand.
+      - name: Tests
+        working-directory: warp
+        run: bin/test

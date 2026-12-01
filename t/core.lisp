@@ -287,3 +287,4 @@
 (ok "and neither does WARP-GLASS" (null (find-package "WARP-GLASS")))
 
 (format t "~&~:[~a TEST(S) FAILED~;ALL TESTS PASSED~]~%" (zerop *fails*) *fails*)
+(unless (zerop *fails*) (uiop:quit 1))   ; bin/test reads the exit code

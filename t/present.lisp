@@ -55,3 +55,4 @@
     (ok "identical projection is silent" (null (emit s (frame))))))
 
 (format t "~&~:[~a TEST(S) FAILED~;ALL TESTS PASSED~]~%" (zerop *fails*) *fails*)
+(unless (zerop *fails*) (uiop:quit 1))   ; bin/test reads the exit code

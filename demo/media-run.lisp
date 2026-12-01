@@ -2,7 +2,7 @@
 ;;;; pulling the source every 20 ms, a framebuffer consumer ticked at the desktop's 60 Hz, Big Buck
 ;;;; Bunny at 640x360 for a few seconds.  Reports how many pictures were shown against how many
 ;;;; the file has for that span, and saves a screenshot.
-;;;;   sbcl --dynamic-space-size 2048 --non-interactive --load demo/media-run.lisp [FILE] [SECONDS]
+;;;;   $LISP --dynamic-space-size 2048 --non-interactive --load demo/media-run.lisp [FILE] [SECONDS]
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

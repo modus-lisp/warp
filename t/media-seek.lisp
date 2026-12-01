@@ -1,7 +1,7 @@
 ;;;; t/media-seek.lisp — seeking: WebM to the exact frame (with and without Cues), MP3 by index
 ;;;; (CBR by arithmetic, VBR by Xing TOC) landing on the right sound, Opus from the decoded cache,
 ;;;; the paused seek that stays paused, and the seek bar's cells as commands.
-;;;;   run:  sbcl --dynamic-space-size 2048 --non-interactive --load t/media-seek.lisp
+;;;;   run:  $LISP --dynamic-space-size 2048 --non-interactive --load t/media-seek.lisp
 ;;;; Fixture files come from /tmp/warp-media-mp3 (made by ffmpeg: 440 Hz for 15 s then 880 Hz).
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
@@ -12,7 +12,7 @@
 (defun ok (n p) (format t "~&  ~:[FAIL~;ok  ~] ~a~%" p n) (unless p (incf *fails*)))
 
 (defparameter *root* #p"/tmp/warp-media-seek-fixture/")
-(defparameter *vectors* (merge-pathnames "cassette/vectors/" (user-homedir-pathname)))
+(defparameter *vectors* (merge-pathnames "vectors/" (asdf:system-source-directory "cassette")))
 (when (probe-file *root*) (uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p #p"/tmp/"))))
 (ensure-directories-exist *root*)
 (dolist (f '("t5-av.webm" "bbb360.webm")) (uiop:copy-file (merge-pathnames f *vectors*) (merge-pathnames f *root*)))

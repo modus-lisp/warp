@@ -15,7 +15,7 @@ repo="$(cd "$here/.." && pwd)"
 out="${1:-/tmp/warp-storybook.png}"
 port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 
-sbcl --noinform --disable-debugger --load "$repo/demo/serve-catalogue.lisp" "$port" \
+"${LISP:-sbcl}" --noinform --disable-debugger --load "$repo/demo/serve-catalogue.lisp" "$port" \
      >/tmp/warp-catalogue-shot.log 2>&1 &
 srv=$!
 trap 'kill -9 $srv 2>/dev/null || true' EXIT

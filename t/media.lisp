@@ -4,7 +4,7 @@
 ;;;;
 ;;;; No mixer thread, no RFB server, no desktop.  The "mixer" is this file calling the source
 ;;;; thunk 50 times per second of pretend time, which is exactly what glass's would do.
-;;;;   run:  sbcl --dynamic-space-size 2048 --non-interactive --load t/media.lisp
+;;;;   run:  $LISP --dynamic-space-size 2048 --non-interactive --load t/media.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))
@@ -17,10 +17,12 @@
 (defun ok (n p) (format t "~&  ~:[FAIL~;ok  ~] ~a~%" p n) (unless p (incf *fails*)))
 
 (defparameter *root* #p"/tmp/warp-media-fixture/")
-(defparameter *vectors*                 ; cassette's samples, wherever the checkout is
-  (or (find-if #'probe-file (list (merge-pathnames "modus-lisp/cassette/vectors/" (user-homedir-pathname))
-                                  (merge-pathnames "cassette/vectors/" (user-homedir-pathname))))
-      (merge-pathnames "cassette/vectors/" (user-homedir-pathname))))
+(defparameter *vectors*                 ; cassette's samples: where ASDF finds cassette, else
+  (let ((sys (ignore-errors (asdf:system-source-directory "cassette"))))   ; the usual checkouts
+    (or (and sys (merge-pathnames "vectors/" sys))
+        (find-if #'probe-file (list (merge-pathnames "modus-lisp/cassette/vectors/" (user-homedir-pathname))
+                                    (merge-pathnames "cassette/vectors/" (user-homedir-pathname))))
+        (merge-pathnames "cassette/vectors/" (user-homedir-pathname)))))
 
 (defun build-fixture ()
   (when (probe-file *root*)

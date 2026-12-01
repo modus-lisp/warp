@@ -7,7 +7,7 @@
 ;;;; shown came from the pool, the pool was REUSED (more distinct frame numbers than frame objects),
 ;;;; and no frame was handed out twice at once.
 ;;;;
-;;;;   run:  sbcl --dynamic-space-size 2048 --non-interactive --load t/media-pool.lisp
+;;;;   run:  $LISP --dynamic-space-size 2048 --non-interactive --load t/media-pool.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))
@@ -22,7 +22,7 @@
 (setf warp-media:*frame-format* :i420
       warp-media:*frame-pool* t)
 
-(defparameter *vectors* (merge-pathnames "cassette/vectors/" (user-homedir-pathname)))
+(defparameter *vectors* (merge-pathnames "vectors/" (asdf:system-source-directory "cassette")))
 (defvar *player* (warp-media:make-player))
 
 (format t "~&== a decode thread fills the UI's frames~%")

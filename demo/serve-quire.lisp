@@ -3,7 +3,7 @@
 ;;;; Run it and open the URL it prints.  It serves warp-quire over a WebSocket of its own on a
 ;;;; free local port; the live WebRTC gateway is not touched, loaded or restarted.
 ;;;;
-;;;;   sbcl --load demo/serve-quire.lisp [port]
+;;;;   $LISP --load demo/serve-quire.lisp [port]
 ;;;;
 ;;;; WHAT TO LOOK AT, since a screenshot of a document looks like a document and the point is
 ;;;; what is underneath it:

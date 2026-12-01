@@ -14,7 +14,7 @@ port=$(python3 -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print
 echo "== serving on 127.0.0.1:$port =="
 
 CL_SOURCE_REGISTRY="(:source-registry (:tree \"$ws/\") :inherit-configuration)" \
-  sbcl --dynamic-space-size 2048 --non-interactive \
+  "${LISP:-sbcl}" --dynamic-space-size 2048 --non-interactive \
        --load "$here/../demo/serve-dom.lisp" "$port" > "$out/panel-server.log" 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT

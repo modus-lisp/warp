@@ -8,7 +8,7 @@
 ;;;; and rows re-sort — so a watcher sees :changed, :gone/:appeared and :moved arriving separately
 ;;;; rather than as a re-render.
 ;;;;
-;;;;   sbcl --load demo/serve-dom.lisp [port]
+;;;;   $LISP --load demo/serve-dom.lisp [port]
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

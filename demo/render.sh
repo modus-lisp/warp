@@ -8,7 +8,7 @@ ws="$(cd "$here/../.." && pwd)"   # the workspace warp and its siblings live in
 out="${1:-/tmp/warp-demo.mp4}"
 work=$(mktemp -d)
 CL_SOURCE_REGISTRY="(:source-registry (:tree \"$ws/\") :inherit-configuration)" \
-  sbcl --dynamic-space-size 2048 --non-interactive --load "$here/damage-film.lisp"
+  "${LISP:-sbcl}" --dynamic-space-size 2048 --non-interactive --load "$here/damage-film.lisp"
 # the rawvideo demuxer wants one stream, not a numbered pattern
 cat $(ls /tmp/warp-film/f*.rgb | sort) > "$work/all.rgb"
 ffmpeg -hide_banner -loglevel error -f rawvideo -pix_fmt rgb24 -s 968x476 -framerate 1 \

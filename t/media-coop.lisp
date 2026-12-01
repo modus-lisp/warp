@@ -5,7 +5,7 @@
 ;;;; projection's query calls on every tick), and the numbers must come out the same as the
 ;;;; threaded test's.  Then a file played with NO mixer, the way a board with no speaker plays it:
 ;;;; the wall clock paces the picture, every frame is shown, the track ends.
-;;;;   run:  sbcl --dynamic-space-size 2048 --non-interactive --load t/media-coop.lisp
+;;;;   run:  $LISP --dynamic-space-size 2048 --non-interactive --load t/media-coop.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))
@@ -28,7 +28,7 @@
         (lambda (&rest args) (incf *threads-made*) (apply make args))))
 
 (defparameter *root* #p"/tmp/warp-media-coop-fixture/")
-(defparameter *vectors* (merge-pathnames "cassette/vectors/" (user-homedir-pathname)))
+(defparameter *vectors* (merge-pathnames "vectors/" (asdf:system-source-directory "cassette")))
 (when (probe-file *root*)
   (uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p #p"/tmp/"))))
 (ensure-directories-exist *root*)

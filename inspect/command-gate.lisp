@@ -1,6 +1,6 @@
 ;;;; command-gate.lisp — authorization is enforced where it is claimed to be.
 ;;;;
-;;;;     sbcl --load inspect/command-gate.lisp
+;;;;     $LISP --load inspect/command-gate.lisp
 ;;;;
 ;;;; warp says two things about commands that are only true if the code says them
 ;;;; too, and both are the kind of claim that decays quietly:

@@ -8,7 +8,7 @@
 ;;;;
 ;;;; So the test is the agreement, not the drawing.
 ;;;;
-;;;; Run:  sbcl --non-interactive --load t/icons.lisp
+;;;; Run:  $LISP --non-interactive --load t/icons.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

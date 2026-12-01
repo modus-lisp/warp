@@ -23,4 +23,15 @@ lets N consumers share one query.  The renderer is one encoding, and it is not i
      (:file "present")          ; present (object type view) + list layout
      (:file "projection")       ; rule 8, shared half: the query and the objects it returns
      (:file "consumer")         ; rule 8, per-consumer half: layout, budget, stream, the encoding seam
-     (:file "menu")))))         ; the hold menu as presentations; what a recognized gesture means
+     (:file "menu"))))          ; the hold menu as presentations; what a recognized gesture means
+  :in-order-to ((test-op (test-op "warp/test"))))
+
+;; t/suite.lisp runs each offline suite in t/ on $LISP in a fresh image: some of them assert
+;; what is NOT loaded (no glass), so they cannot share one.  Its RUN signals an error if any
+;; suite failed, because test-op ignores what PERFORM returns.
+(defsystem "warp/test"
+  :description "warp's offline suites: the protocol, both encodings, the channel, files, quire,
+widgets, media over cassette's vectors, and the command gate."
+  :depends-on ("warp")
+  :components ((:module "t" :components ((:file "suite"))))
+  :perform (test-op (o c) (uiop:symbol-call :warp-test :run)))

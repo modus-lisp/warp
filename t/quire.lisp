@@ -13,7 +13,7 @@
 ;;;;      that part's container and NOTHING in any other part -- the nesting claim that
 ;;;;      warp-files first exercised, now with authored content interleaved between the parts.
 ;;;;
-;;;; Run:  sbcl --non-interactive --load t/quire.lisp
+;;;; Run:  $LISP --non-interactive --load t/quire.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

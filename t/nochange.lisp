@@ -21,7 +21,7 @@
 ;;;;   dom     the frame's byte count and its deltas as they would go on a link, verbatim
 ;;;;
 ;;;; Usage:
-;;;;     sbcl --non-interactive --load t/nochange.lisp > /tmp/session.txt
+;;;;     $LISP --non-interactive --load t/nochange.lisp > /tmp/session.txt
 ;;;;     diff /tmp/session-before.txt /tmp/session-after.txt
 ;;;;
 ;;;; The session must be DETERMINISTIC or the diff is noise, so: a fixed fixture (no files, no

@@ -4,7 +4,7 @@
 ;;;; and byte counts on screen are genuine), drills two levels, selects an image, runs ONE warp pass,
 ;;;; and writes the framebuffer to a PNG.  No RFB server is started and no live process is touched.
 ;;;;
-;;;;   sbcl --non-interactive --load demo/files-shot.lisp [output.png]
+;;;;   $LISP --non-interactive --load demo/files-shot.lisp [output.png]
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

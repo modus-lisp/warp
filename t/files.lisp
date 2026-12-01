@@ -14,7 +14,7 @@
 ;;;; Nothing here writes outside /tmp.  The fixture is built and torn down under
 ;;;; /tmp/warp-files-fixture/, *WRITABLE-ROOT* keeps the delete command inside it, and no glass
 ;;;; server is started: the framebuffer consumer paints into a framebuffer this file makes and never
-;;;; serves.  Run:  sbcl --non-interactive --load t/files.lisp
+;;;; serves.  Run:  $LISP --non-interactive --load t/files.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))
@@ -32,7 +32,9 @@
 ;;; The fixture — real directories, real files, a real PNG, all under /tmp
 ;;; ---------------------------------------------------------------------------------------------
 
-(defparameter *root* #p"/tmp/warp-files-fixture/")
+;; under /tmp's TRUENAME: on macOS /tmp is a link to /private/tmp, and the browser's paths
+;; are truenames, so a root spelled /tmp/... would compare unequal to every one of them
+(defparameter *root* (merge-pathnames "warp-files-fixture/" (truename #p"/tmp/")))
 
 (defun wr (path text)
   (ensure-directories-exist path)
@@ -56,7 +58,7 @@
 
 (defun build-fixture ()
   (when (probe-file *root*)
-    (uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p #p"/tmp/"))))
+    (uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p (truename #p"/tmp/")))))
   (ensure-directories-exist *root*)
   (wr (merge-pathnames "top.txt" *root*) "top level")
   (wr (merge-pathnames "shared.txt" *root*) "a name that also exists one level down")
@@ -563,7 +565,7 @@
 ;;; done
 ;;; =============================================================================================
 
-(uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p #p"/tmp/"))
+(uiop:delete-directory-tree *root* :validate (lambda (p) (uiop:subpathp p (truename #p"/tmp/")))
                             :if-does-not-exist :ignore)
 (format t "~&~%~:[~a ASSERTION(S) FAILED~;ALL ASSERTIONS HELD~]~%" (zerop *fails*) *fails*)
 (when (plusp *fails*) (sb-ext:exit :code 1))
