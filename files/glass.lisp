@@ -159,11 +159,12 @@ dirty-p consumer).  Pass PROJECTION to seat this window at a browser somebody is
 scribe's canvas because warp-glass already depends on scribe; glass's own inspect/ helpers use zpng,
 which would be a new dependency for a screenshot."
   (let* ((w (glass:fb-width fb)) (h (glass:fb-height fb)) (px (glass:fb-pixels fb))
+         (xrgb (eq (glass:fb-format fb) :xrgb))      ; any other (:I420) through FB-GET
          (cv (scribe:make-canvas w h))
          (d (scribe:canvas-pixels cv)))
     (dotimes (y h)
       (dotimes (x w)
-        (let ((v (aref px (+ (* y w) x))) (i (* 3 (+ (* y w) x))))
+        (let ((v (if xrgb (aref px (+ (* y w) x)) (glass:fb-get fb x y))) (i (* 3 (+ (* y w) x))))
           (setf (aref d i)       (ldb (byte 8 16) v)
                 (aref d (+ i 1)) (ldb (byte 8 8) v)
                 (aref d (+ i 2)) (ldb (byte 8 0) v)))))
