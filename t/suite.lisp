@@ -17,7 +17,7 @@
 (defparameter *suites*
   '("t/core.lisp" "t/dom.lisp" "t/reconcile.lisp" "t/present.lisp" "t/command.lisp"
     "t/icons.lisp" "t/consumer.lisp" "t/surface.lisp" "t/channel.lisp" "t/files.lisp"
-    "t/quire.lisp" "t/widgets.lisp" "t/media-i420.lisp"
+    "t/quire.lisp" "t/widgets.lisp" "t/media-i420.lisp" "t/media-plane.lisp"
     "t/media-pool.lisp" "inspect/command-gate.lisp")
   "Repo-relative files, each a script that exits non-zero when a check fails.")
 

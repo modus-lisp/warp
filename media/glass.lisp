@@ -85,7 +85,7 @@
          (x (extent-x e)) (y (extent-y e)) (w (extent-w e)) (h (extent-h e))
          (sel (getf (p-state p) :selected)))
     (ecase (p-type p)
-      (m:media-picture (%paint-picture fb p x y w h))
+      (m:media-picture (when (eq (%paint-picture fb p x y w h) :plane) (push p *plane-only*)))
       (m:media-transport
        (glass:fb-rect fb x y w h +head-bg+)
        (g:fb-text-baseline fb (+ x 8) (g:row-baseline y h 12) (%clip (princ-to-string (%cell p 0)) (- w 120) 6)
@@ -136,12 +136,18 @@
   (let ((max (max 1 (floor px approx-char-w))))
     (if (> (length s) max) (subseq s 0 max) s)))
 
+(defvar *plane-only* nil
+  "The picture presentations this pass showed on the hardware video plane without changing a pixel
+   (GLASS:*VIDEO-PLANE-HOOK*): a pass that painted only those leaves the window clean.")
+
 (defun %paint-picture (fb p x y w h)
   "Rule 9's hole, filled: scale the frame into the band, letterboxed on black, and the caption
-   in the bottom-left because the caption is the part that is true for everyone."
+   in the bottom-left because the caption is the part that is true for everyone.  :PLANE when the
+   frame went to a hardware video plane and no pixel here changed."
   (let* ((node (p-object p)) (f (m:node-frame node)))
     (cond
       ((null f)
+       (setf (glass:fb-video fb) nil)
        (glass:fb-rect fb x y w h +mat+)
        (g:fb-text-baseline fb (+ x 10) (+ y (floor h 2)) (princ-to-string (%cell p 0)) :size 11 :color g:+dim+))
       (t (%blit-frame fb f x y w h)))))
@@ -153,14 +159,31 @@
 
 (defun %blit-frame-yuv (fb f x y w h)
   "A Y'CbCr frame (WARP-MEDIA:*FRAME-FORMAT* :I420) into an :I420 framebuffer: planes straight
-   in, scaled nearest-neighbour, letterboxed -- never through RGB."
+   in, scaled nearest-neighbour, letterboxed -- never through RGB.  Or, where the display has a
+   video plane that takes it (GLASS:*VIDEO-PLANE-HOOK*), not into the framebuffer at all: its
+   place is painted the plane's key, once, and :PLANE is answered while that holds."
   (let* ((fw (m:vf-w f)) (fh (m:vf-h f))
          (scale (min (/ w fw) (/ h fh)))
          (dw (max 1 (floor (* fw scale)))) (dh (max 1 (floor (* fh scale))))
-         (ox (+ x (floor (- w dw) 2))) (oy (+ y (floor (- h dh) 2))))
+         (ox (+ x (floor (- w dw) 2))) (oy (+ y (floor (- h dh) 2)))
+         (hook glass:*video-plane-hook*)
+         ;; the plane's place on whole 2 x 2 blocks, so the key reads back the same everywhere in
+         ;; an :I420 framebuffer (FB-VIDEO-KEYED-P); the odd column or row left is the mat's
+         (ex (+ ox (logand ox 1))) (ey (+ oy (logand oy 1)))
+         (ew (logandc2 (- (+ ox dw) ex) 1)) (eh (logandc2 (- (+ oy dh) ey) 1))
+         (key (and hook (> ew 3) (> eh 3)
+                   (funcall hook (m:vf-y f) (m:vf-u f) (m:vf-v f) fw fh fw (ceiling fw 2) ew eh))))
     (when (< dh h) (glass:fb-rect fb x y w (- oy y) +mat+) (glass:fb-rect fb x (+ oy dh) w (- (+ y h) oy dh) +mat+))
     (when (< dw w) (glass:fb-rect fb x oy (- ox x) dh +mat+) (glass:fb-rect fb (+ ox dw) oy (- (+ x w) ox dw) dh +mat+))
-    (glass:fb-blit-yuv fb ox oy dw dh (m:vf-y f) (m:vf-u f) (m:vf-v f) fw fh fw (ceiling fw 2))))
+    (cond (key
+           (progn
+             (when (> ex ox) (glass:fb-rect fb ox oy 1 dh +mat+))
+             (when (> ey oy) (glass:fb-rect fb ox oy dw 1 +mat+))
+             (when (< (+ ex ew) (+ ox dw)) (glass:fb-rect fb (+ ex ew) oy (- (+ ox dw) ex ew) dh +mat+))
+             (when (< (+ ey eh) (+ oy dh)) (glass:fb-rect fb ox (+ ey eh) dw (- (+ oy dh) ey eh) +mat+))
+             (if (glass:fb-show-video fb ex ey ew eh key) :painted :plane)))
+          (t (setf (glass:fb-video fb) nil)
+             (glass:fb-blit-yuv fb ox oy dw dh (m:vf-y f) (m:vf-u f) (m:vf-v f) fw fh fw (ceiling fw 2))))))
 
 (defun %blit-frame-rgb (fb f x y w h)
   "Nearest-neighbour scale of the frame's RGB into the WxH band at (X,Y), aspect preserved.
@@ -215,6 +238,29 @@
   (let ((f (find-symbol "SESSION-MIXER" "GLASS")))
     (and f (fboundp f) (ignore-errors (funcall f)))))
 
+(defun %damage-box (deltas)
+  "The box (X Y W H) DELTAS painted, leaving out pictures shown on a video plane; NIL for none."
+  (let ((x0 nil) (y0 0) (x1 0) (y1 0))
+    (flet ((add (e)
+             (when e
+               (let ((ex (extent-x e)) (ey (extent-y e)))
+                 (if x0
+                     (setf x0 (min x0 ex) y0 (min y0 ey)
+                           x1 (max x1 (+ ex (extent-w e))) y1 (max y1 (+ ey (extent-h e))))
+                     (setf x0 ex y0 ey x1 (+ ex (extent-w e)) y1 (+ ey (extent-h e))))))))
+      (dolist (d deltas)
+        (let ((p (warp:delta-presentation d)))
+          (case (warp:delta-kind d)
+            (:gone (add (warp:delta-extent d)))
+            (:moved (let ((e (p-extent p)))
+                      (add e)
+                      (add (list (- (extent-x e) (warp:delta-dx d)) (- (extent-y e) (warp:delta-dy d))
+                                 (extent-w e) (extent-h e)))))
+            (t (add (warp:delta-from d))
+               (unless (and (eq (warp:delta-kind d) :changed) (member p *plane-only*))
+                 (add (p-extent p)))))))
+      (and x0 (list x0 y0 (- x1 x0) (- y1 y0))))))
+
 (defun make-media-window (fb library &key (budget 3000) (invoker :owner) projection)
   "The WM surface contract: (values on-key on-pointer dirty-p copy-p close-fn consumer)."
   (let ((c (attach-fb (or projection (m:library-projection library)) :fb fb :budget budget :invoker invoker)))
@@ -229,7 +275,9 @@
            (#xff53 (m:skip (m:library-player library) 10) t)                 ; Right
            (t nil))))
      (lambda (mask x y) (g:on-pointer c mask x y))
-     (lambda () (and (tick c) t))
+     ;; DIRTY-P: the box (X Y W H) the pass painted, so only that is copied and shown -- and
+     ;; clean when all it did was hand frames to a video plane (*PLANE-ONLY*)
+     (lambda () (let ((*plane-only* nil)) (%damage-box (tick c))))
      nil
      (lambda () (detach c))
      c)))
