@@ -56,7 +56,10 @@
           (and (not (eq r4 :plane)) (null (glass:fb-video fb))
                (> (length (remove-duplicates (coerce (subseq (glass:fb-y fb) (* 150 400) (* 151 400)) 'list))) 10))))))
 
-(format t "~&== the window: frames go by, the picture's place stays clean~%")
+;;; twice: the window it was drawn for, and one wider than 16:9 (the T420's Media filling the
+;;; desk), where the picture used to run past the bottom and be painted again every frame
+(dolist (size '((512 440) (1358 560)))
+(format t "~&== the window (~{~d~^ x ~}): frames go by, the picture's place stays clean~%" size)
 (let* ((glass:*default-fb-format* :i420)
        (glass:*video-plane-hook* #'hook)
        (warp-media:*frame-format* :i420)
@@ -64,7 +67,7 @@
        (root #p"/tmp/warp-media-plane/")
        (_ (progn (ensure-directories-exist root)
                  (uiop:copy-file *clip* (merge-pathnames "t5-av.webm" root))))
-       (fb (glass:make-framebuffer 512 440 0))
+       (fb (glass:make-framebuffer (first size) (second size) 0))
        (lib (warp-media:make-library :root root))
        (p (warp-media:library-player lib)))
   (declare (ignore _))
@@ -95,7 +98,10 @@
         (ok "frames went to the plane" (> offered 5))
         (ok (format nil "what the window says changed never reaches into the picture (~d times)" into-picture)
             (zerop into-picture))
-        (ok (format nil "FB-VIDEO said where the picture was (~s)" placed) placed)))))
+        (ok (format nil "FB-VIDEO said where the picture was (~s)" placed) placed)
+        (ok (format nil "the picture fits the window (~s in ~d x ~d)" placed (glass:fb-width fb) (glass:fb-height fb))
+            (and placed (<= (+ (first placed) (third placed)) (glass:fb-width fb))
+                 (<= (+ (second placed) (fourth placed)) (glass:fb-height fb)))))))))
 
 (format t "~&plane: ~:[~d FAILED~;all passed~]~%" (zerop *fails*) *fails*)
 (uiop:quit (if (zerop *fails*) 0 1))

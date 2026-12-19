@@ -41,8 +41,11 @@
 
 (defun %picture-h (c)
   "16:9 of the window's width, in whole macroblocks: +PICTURE-H+ at the 512-pixel width the
-   window was drawn for, and no black bars in a narrower one (a phone's 393 points)."
-  (* 16 (max 1 (round (* (viewport-width c) 9) (* 16 16)))))
+   window was drawn for, and no black bars in a narrower one (a phone's 393 points) -- but never
+   taller than the window: in one wider than 16:9 (a desk's film filling its window) the picture
+   ran past the bottom, cut off, and a video plane under it could not be found in place."
+  (* 16 (max 1 (min (round (* (viewport-width c) 9) (* 16 16))
+                    (floor (viewport-height c) 16)))))
 
 (defmethod m:picture-height ((c media-fb-consumer)) (%picture-h c))
 
