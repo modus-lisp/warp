@@ -22,6 +22,7 @@
 (defconstant +width+ 512 "32 macroblocks.")
 (defconstant +picture-h+ 288 "18 macroblocks: 512 x 288 is 16:9.")
 (defconstant +row-h+ 32 "2 macroblocks.")
+(defconstant +seek-h+ 16 "The seek bar: one macroblock tall.")
 (defconstant +control-w+ 48 "3 macroblocks per control.")
 
 (defparameter +head-bg+ #x1e2530)
@@ -45,7 +46,9 @@
    taller than the window: in one wider than 16:9 (a desk's film filling its window) the picture
    ran past the bottom, cut off, and a video plane under it could not be found in place."
   (* 16 (max 1 (min (round (* (viewport-width c) 9) (* 16 16))
-                    (floor (viewport-height c) 16)))))
+                    ;; and the transport and seek rows below it kept in the window: capped at
+                    ;; the whole height, a film in a wide window put its stop button off the end
+                    (floor (- (viewport-height c) +row-h+ +seek-h+) 16)))))
 
 (defmethod m:picture-height ((c media-fb-consumer)) (%picture-h c))
 
@@ -63,7 +66,6 @@
     (snap-extent (+ (- (viewport-width c) (* 4 +control-w+)) (* i +control-w+))
                  (%transport-y c) +control-w+ +row-h+)))
 
-(defconstant +seek-h+ 16 "The seek bar: one macroblock tall.")
 (defparameter +seek-empty+ #x2a3240)
 (defparameter +seek-filled+ #x5abe82)
 (defparameter +seek-head+ #xdce4ec)

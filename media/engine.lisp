@@ -227,12 +227,21 @@
 
 (defun %now () (/ (get-internal-real-time) (float internal-time-units-per-second 1d0)))
 
+(defvar *output-latency* nil
+  "glass's MIXER-OUTPUT-LATENCY when glass is loaded (found by name at ATTACH-MIXER, as
+   MIXER-ADD-SOURCE is), else NIL: samples the speaker has queued, not yet heard.")
+
+(defun %unheard (p)
+  (let ((f *output-latency*)) (if f (funcall f (player-mixer p)) 0)))
+
 (defun player-clock-seconds (p)
   "Where playback is, in seconds: audio samples handed out when there is sound to hand out, the
    wall clock otherwise.  Caller holds the lock or accepts a torn read."
   (+ (%base p)
      (if (and (%has-audio p) (player-mixer p))
-         (/ (%emitted p) (float +rate+ 1d0))
+         ;; less what is still queued for the speaker: the samples handed out are not yet heard
+         ;; (the desk keeps 400 ms ahead of its speaker, and the picture ran that far early)
+         (/ (max 0 (- (%emitted p) (%unheard p))) (float +rate+ 1d0))
          (+ (%wall-accum p)
             (if (%wall-start p) (- (%now) (%wall-start p)) 0d0)))))
 
@@ -304,6 +313,8 @@
    found by name so this file loads without glass."
   (let ((add (and (find-package "GLASS") (find-symbol "MIXER-ADD-SOURCE" "GLASS"))))
     (when (and add (fboundp add))
+      (let ((lat (find-symbol "MIXER-OUTPUT-LATENCY" "GLASS")))
+        (setq *output-latency* (and lat (fboundp lat) (symbol-function lat))))
       (setf (player-mixer p) mixer
             (%source-handle p) (funcall add mixer (player-source p) :name name :gain gain))))
   p)
