@@ -43,10 +43,13 @@
     "77d0e14400000000000000000000000000000000000000000000000000000003"
     "3f5a90bb00000000000000000000000000000000000000000000000000000004"))
 
+;;; Ten minutes past the hour, so that no cell is near a value where it changes.  A row due in
+;;; exactly two hours is :OK on one tick and :WARN one second later, and that extra delta fails a
+;;; check that counts deltas whenever a clock second passes between two ticks.
 (defun write-fixture (&optional (keys *keys*))
   (with-open-file (s *fixture* :direction :output :if-exists :supersede
                                :if-does-not-exist :create)
-    (loop for k in keys for i from 1 do (format s "~a ~a~%" k (+ *now* (* i 3600))))))
+    (loop for k in keys for i from 1 do (format s "~a ~a~%" k (+ *now* 600 (* i 3600))))))
 
 (setf warp-monitor::*devices-file* *fixture*)
 (write-fixture)
